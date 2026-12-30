@@ -1,0 +1,158 @@
+{
+  "supported_extensions": [
+    ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif"
+  ],
+  "providers": ["DmlExecutionProvider", "CPUExecutionProvider"],
+  "models": {
+    "dir": "models",
+    "clip_vision": {
+      "name": "clip-vit-base-patch32-vision-int8",
+      "file": "vision_model_quantized.onnx",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/vision_model_quantized.onnx",
+      "input_size": 224,
+      "mean": [0.48145466, 0.4578275, 0.40821073],
+      "std": [0.26862954, 0.26130258, 0.27577711]
+    },
+    "clip_text": {
+      "name": "clip-vit-base-patch32-text-int8",
+      "file": "text_model_quantized.onnx",
+      "tokenizer_file": "tokenizer.json",
+      "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/text_model_quantized.onnx",
+      "tokenizer_url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/tokenizer.json",
+      "context_length": 77
+    },
+    "face_detector": {
+      "name": "yunet-2023mar",
+      "file": "face_detection_yunet_2023mar.onnx",
+      "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+      "input_size": 640,
+      "score_threshold": 0.48,
+      "nms_threshold": 0.35,
+      "tile_high_res": true,
+      "tile_min_side_px": 2400
+    },
+    "face_embedder": {
+      "name": "sface-2021dec",
+      "file": "face_recognition_sface_2021dec.onnx",
+      "url": "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
+      "input_size": 112,
+      "norm_mode": "bgr_255"
+    },
+    "eye_state": {
+      "name": "eye-state-optional",
+      "file": "eye_state.onnx",
+      "input_size": 32,
+      "use_heuristic_when_missing": false
+    }
+  },
+  "clustering": {
+    "time_window_minutes": 5.0,
+    "gps_radius_meters": 150.0,
+    "require_same_orientation": true,
+    "require_same_face_count": false,
+    "prominent_face_area_ratio": 0.25,
+    "prominent_face_min_score": 0.55,
+    "max_group_span_seconds": 120.0,
+    "require_face_match_when_both_have_faces": true,
+    "min_same_person_face_sim": 0.58,
+    "burst_tight_window_seconds": 10.0,
+    "scene_threshold_tier1": 0.87,
+    "scene_threshold_tier1_non_burst": 0.922,
+    "scene_threshold_tier2": 0.89,
+    "scene_threshold_tier2_non_burst": 0.935,
+    "face_threshold": 0.72,
+    "face_scene_floor_tier1": 0.81,
+    "face_scene_floor_tier1_non_burst": 0.925,
+    "face_scene_floor_tier2": 0.84,
+    "enable_no_exif_fallback": true,
+    "strict_scene_threshold": 0.93,
+    "strict_face_threshold": 0.75,
+    "strict_face_scene_floor": 0.86,
+    "fallback_scene_threshold_tier1": 0.90,
+    "fallback_scene_threshold_tier2": 0.93,
+    "fallback_strict_scene_threshold": 0.96
+  },
+  "ranking": {
+    "weight_sharpness_full": 0.25,
+    "weight_sharpness_face": 0.25,
+    "weight_sharpness_full_with_face": 0.10,
+    "weight_sharpness_face_with_face": 0.34,
+    "weight_resolution": 0.12,
+    "weight_face_size_clarity": 0.14,
+    "weight_centering": 0.10,
+    "weight_head_pose": 0.10,
+    "weight_eyes_open": 0.10,
+    "eyes_closed_threshold": 0.35,
+    "eyes_closed_penalty": 0.35,
+    "eyes_heuristic_penalty": 0.05,
+    "head_down_pitch_threshold": 0.72,
+    "head_down_penalty": 0.16,
+    "edge_crop_margin": 0.01,
+    "edge_crop_penalty": 0.18,
+    "off_center_threshold": 0.55,
+    "blurry_ratio_threshold": 0.45,
+    "blurry_face_abs_min": 18.0,
+    "portrait_bokeh_ratio": 1.6,
+    "portrait_fnumber_max": 2.8,
+    "solo_blurry_sharpness_threshold": 180.0,
+    "lower_res_ratio_threshold": 0.60,
+    "multi_keeper_enabled": true,
+    "keep_one_per_face_count": true,
+    "multi_keeper_min_score": 0.80,
+    "max_keepers_small_group": 1,
+    "max_keepers_medium_group": 2,
+    "max_keepers_large_group": 3
+  },
+  "albums": {
+    "home_query": null,
+    "home_lat": null,
+    "home_lon": null,
+    "home_radius_km": 10.0,
+    "auto_detect_home": true,
+    "trip_min_distance_km": 80.0,
+    "trip_max_gap_hours": 48.0,
+    "trip_radius_km": 100.0,
+    "outing_max_gap_hours": 8.0,
+    "outing_radius_km": 15.0,
+    "outing_min_photos": 4,
+    "home_event_min_photos": 10,
+    "trip_attach_no_gps_hours": 6.0,
+    "label_min_score": 0.25,
+    "label_min_margin": 0.025,
+    "label_min_photo_fraction": 0.30,
+    "use_offline_reverse_geocode": true,
+    "folder_prefix": "Albums",
+    "metro_aliases": {
+      "Paradise|Nevada|US": "Las_Vegas",
+      "Winchester|Nevada|US": "Las_Vegas",
+      "Spring Valley|Nevada|US": "Las_Vegas",
+      "Enterprise|Nevada|US": "Las_Vegas",
+      "Manhattan|New York|US": "New_York",
+      "Brooklyn|New York|US": "New_York",
+      "Queens|New York|US": "New_York",
+      "New York City|New York|US": "New_York",
+      "Bronx|New York|US": "New_York"
+    },
+    "landmarks": [
+      { "name": "SeaWorld", "lat": 32.7648, "lon": -117.2263, "radius_km": 1.2 },
+      { "name": "San_Diego_Zoo", "lat": 32.7353, "lon": -117.1490, "radius_km": 1.2 },
+      { "name": "Balboa_Park", "lat": 32.7341, "lon": -117.1446, "radius_km": 1.5 },
+      { "name": "Disneyland", "lat": 33.8121, "lon": -117.9190, "radius_km": 1.8 },
+      { "name": "Statue_of_Liberty", "lat": 40.6892, "lon": -74.0445, "radius_km": 0.8 }
+    ],
+    "neutral_labels": {
+      "everyday_home": "a casual everyday photo taken at home indoors",
+      "casual_portrait": "a normal casual portrait or selfie of smiling people",
+      "casual_outdoors": "an everyday casual photo of people standing outdoors"
+    },
+    "labels": {
+      "Birthday": "a birthday cake with lit candles, balloons, and birthday banner",
+      "Wedding": "a wedding ceremony or reception with bride in white dress and groom",
+      "Graduation": "a graduation ceremony with academic cap, gown, and diploma",
+      "Beach": "sunny ocean beach shoreline with waves and sand",
+      "Mountain_Hike": "hiking trail in mountains, canyon, or scenic forest lookout",
+      "Concert": "a live concert stage with bright spotlights and music crowd at night",
+      "Pets": "a close-up photo of a pet dog or cat"
+    }
+  }
+}

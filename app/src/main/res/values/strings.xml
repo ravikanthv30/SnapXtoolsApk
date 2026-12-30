@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapXtools</string>
+    <string name="notif_channel_scan_name">Background Photo Scans</string>
+    <string name="notif_channel_scan_desc">Shows incremental scan progress and summary counts without modifying photos.</string>
+</resources>
