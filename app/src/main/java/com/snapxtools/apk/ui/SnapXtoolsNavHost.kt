@@ -100,6 +100,8 @@ import com.snapxtools.apk.domain.PlanPhotoItem
 import com.snapxtools.apk.domain.SafeActions
 import com.snapxtools.apk.domain.SortPlan
 import com.snapxtools.apk.domain.SweepPlan
+import com.snapxtools.apk.ml.ModelDownloadProgress
+import com.snapxtools.apk.ml.ModelDownloader
 import com.snapxtools.apk.ml.OnnxModelManager
 import com.snapxtools.apk.worker.SnapSortWorker
 import com.snapxtools.apk.worker.WorkScheduler
@@ -264,16 +266,11 @@ private fun HomeScreen(
 ) {
     val context = LocalContext.current
     val modelMgr = remember { OnnxModelManager(context) }
-    val modelsCount = remember {
-        listOf(
-            modelMgr.clipVisionFile,
-            modelMgr.clipTextFile,
-            modelMgr.tokenizerFile,
-            modelMgr.yunetFile,
-            modelMgr.sfaceFile,
-        ).count { it.exists() }
+    var modelTick by remember { mutableStateOf(0) }
+    val modelsCount = remember(modelTick) {
+        ModelDownloader.REQUIRED_MODELS.size - ModelDownloader.missingModels(modelMgr).size
     }
-    val modelsReady = modelMgr.allCoreModelsPresent()
+    val modelsReady = remember(modelTick) { modelMgr.allCoreModelsPresent() }
     val imgPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
     val hasPerm = ContextCompat.checkSelfPermission(context, imgPerm) == PackageManager.PERMISSION_GRANTED
 
@@ -323,21 +320,12 @@ private fun HomeScreen(
             )
         }
 
-        if (!modelsReady) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF3A2A12)),
-                border = BorderStroke(1.dp, Color(0xFFD29922)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("ONNX models missing", fontWeight = FontWeight.Bold, color = Color(0xFFE3B341))
-                    Text(
-                        "Missing: ${modelMgr.missingCoreModelNames().joinToString(", ")}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFE6EDF3)
-                    )
-                }
-            }
+        if (modelsCount < ModelDownloader.REQUIRED_MODELS.size) {
+            ModelsSetupCard(
+                modelMgr = modelMgr,
+                missingOnly = true,
+                onChanged = { modelTick++ }
+            )
         }
         ScanProgressBanner(activeWork)
 
@@ -1464,11 +1452,12 @@ private fun SettingsScreen(settings: UserSettings) {
     val app = context.applicationContext as SnapXtoolsApp
     val scope = rememberCoroutineScope()
     val modelMgr = remember { OnnxModelManager(context) }
+    var modelTick by remember { mutableStateOf(0) }
     var cachedCount by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
         cachedCount = app.cacheDb.dao().countPhotos()
     }
-    val modelFiles = remember {
+    val modelFiles = remember(modelTick) {
         listOf(
             "CLIP Vision" to modelMgr.clipVisionFile.exists(),
             "CLIP Text" to modelMgr.clipTextFile.exists(),
@@ -1590,10 +1579,9 @@ private fun SettingsScreen(settings: UserSettings) {
 
         // Card 4: Models & Cache
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("On-Device Models & Cache", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text("Cached photos in Room DB: $cachedCount", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(2.dp))
                 modelFiles.forEach { (name, ok) ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -1605,7 +1593,130 @@ private fun SettingsScreen(settings: UserSettings) {
                         Text(name, style = MaterialTheme.typography.bodySmall, color = if (ok) Color(0xFFE6EDF3) else Color(0xFF9AA6B8))
                     }
                 }
+                ModelsActionRow(
+                    modelMgr = modelMgr,
+                    onChanged = { modelTick++ }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun ModelsSetupCard(
+    modelMgr: OnnxModelManager,
+    missingOnly: Boolean,
+    onChanged: () -> Unit,
+) {
+    val missing = ModelDownloader.missingModels(modelMgr)
+    if (missingOnly && missing.isEmpty()) return
+    val approxMb = missing.sumOf { it.approxBytes } / (1024 * 1024)
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF2B2214)),
+        border = BorderStroke(1.dp, Color(0xFFD29922)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                "${missing.size} ONNX model(s) needed (~${approxMb.coerceAtLeast(1)} MB)",
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFE3B341)
+            )
+            Text(
+                "Tap Download once (stored inside app-private storage, no PC needed) or Import files from Downloads.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFE6EDF3)
+            )
+            ModelsActionRow(modelMgr = modelMgr, onChanged = onChanged)
+        }
+    }
+}
+
+@Composable
+private fun ModelsActionRow(
+    modelMgr: OnnxModelManager,
+    onChanged: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var downloading by remember { mutableStateOf(false) }
+    var progress by remember { mutableStateOf<ModelDownloadProgress?>(null) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            val res = ModelDownloader.importFromUris(context, modelMgr, uris)
+            isError = res.imported.isEmpty()
+            msg = buildString {
+                if (res.imported.isNotEmpty()) append("Imported ${res.imported.size} model file(s).")
+                if (res.skipped.isNotEmpty()) {
+                    if (isNotEmpty()) append(" ")
+                    append("Skipped: ${res.skipped.joinToString(", ")}")
+                }
+            }
+            onChanged()
+        }
+    }
+
+    val missing = ModelDownloader.missingModels(modelMgr)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (downloading && progress != null) {
+            val p = progress!!
+            val frac = if (p.bytesTotal > 0) (p.bytesDone.toFloat() / p.bytesTotal.toFloat()).coerceIn(0f, 1f) else 0f
+            LinearProgressIndicator(progress = { frac }, modifier = Modifier.fillMaxWidth())
+            Text(
+                "Downloading ${p.currentFileIndex}/${p.totalFiles} · ${p.fileName} · ${formatBytes(p.bytesDone)} / ${formatBytes(p.bytesTotal)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color(0xFF79C0FF)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            if (missing.isNotEmpty()) {
+                Button(
+                    enabled = !downloading,
+                    onClick = {
+                        downloading = true
+                        isError = false
+                        msg = null
+                        scope.launch {
+                            val result = ModelDownloader.downloadMissingModels(modelMgr) { p ->
+                                progress = p
+                            }
+                            downloading = false
+                            progress = null
+                            result.onSuccess { count ->
+                                isError = false
+                                msg = if (count > 0) "Downloaded $count model(s) — ready offline!" else "All models already installed."
+                                onChanged()
+                            }.onFailure { err ->
+                                isError = true
+                                msg = "Download failed: ${err.message}"
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (downloading) "Downloading..." else "Download Models", fontSize = 12.sp)
+                }
+            }
+            OutlinedButton(
+                enabled = !downloading,
+                onClick = { importLauncher.launch(arrayOf("*/*")) },
+                modifier = if (missing.isEmpty()) Modifier.fillMaxWidth() else Modifier.weight(1f)
+            ) {
+                Text("Import Files", fontSize = 12.sp)
+            }
+        }
+        msg?.let { text ->
+            Text(
+                text,
+                style = MaterialTheme.typography.labelSmall,
+                color = if (isError) Color(0xFFFF7B72) else Color(0xFF56D364)
+            )
         }
     }
 }

@@ -61,7 +61,7 @@ app/src/main/java/com/snapxtools/apk/
 
 ## 4. Roadmap
 - [x] **v0.1.0:** Complete working SnapSweep + SnapSort, Room incremental cache, `WorkManager` scheduler, Optical X icon, full-screen zoom compare viewer, dynamic unique review chips, smart venue naming, Move in Place inside `DCIM/Camera/`.
-- [ ] Optional first-run in-app ONNX model downloader with SHA-256 check & progress bar.
+- [x] **v0.2.0:** Added in-app one-tap **Download Models (~186 MB)** with live progress bar + atomic `.part` writes + **Import Files** picker (`OpenMultipleDocuments`) straight into `filesDir/models/` — zero PC/`adb`/`Android/data/` needed.
 - [ ] Optional bundled offline GeoNames SQLite database for zero-network city names.
 - [ ] Optional NNAPI / QNN execution provider toggle benchmarked on Snapdragon 8 Gen 2.
 - [ ] Signed release APK build & ProGuard tuning.

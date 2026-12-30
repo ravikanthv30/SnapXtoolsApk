@@ -11,13 +11,10 @@ Native **Kotlin + Jetpack Compose** Android companion to [SnapXtools](https://gi
 
 ## Direct APK Install (No Coding Required)
 
-1. Download **`SnapXtools-v0.1.0.apk`** from the [Releases](https://github.com/ravikanthv30/SnapXtoolsApk/releases) page.
+1. Download **`SnapXtools-v0.2.0.apk`** from the [Releases](https://github.com/ravikanthv30/SnapXtoolsApk/releases) page.
 2. On your Android phone (**Android 8.0+ / API 26+**, **Android 11+** recommended for Trash & in-place move, `arm64-v8a` or `x86_64`), open the downloaded APK and allow **Install unknown apps** if prompted.
-3. Open **SnapXtools** once so Android creates its app storage folder.
-4. Add the **5 open-source ONNX models (~186 MB total)** into:
-   ```text
-   Internal storage/Android/data/com.snapxtools.apk/files/models/
-   ```
+3. Open **SnapXtools** and tap **`Download Models`** right on the Home screen (~186 MB one-time download into app-private storage — **no PC, no `adb`, no hidden `Android/data/` folder needed**!).
+   - Alternatively, download the 5 files manually and tap **`Import Files`** to pick them from `Downloads/`.
    | File | Source |
    | --- | --- |
    | `vision_model_quantized.onnx` | https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/onnx/vision_model_quantized.onnx |
@@ -25,19 +22,10 @@ Native **Kotlin + Jetpack Compose** Android companion to [SnapXtools](https://gi
    | `tokenizer.json` | https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main/tokenizer.json |
    | `face_detection_yunet_2023mar.onnx` | https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx |
    | `face_recognition_sface_2021dec.onnx` | https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx |
+4. Confirm the Home screen shows **`Models 5/5`**, then tap **Grant Perms** and allow **Photos and videos** + **Notifications**.
+5. *(Samsung / One UI tip)* Set `Settings → Apps → SnapXtools → Battery → Unrestricted` for reliable scheduled weekly scans.
 
-   Or push them quickly over USB with `adb`:
-   ```powershell
-   adb shell mkdir -p /storage/emulated/0/Android/data/com.snapxtools.apk/files/models
-   adb push path\to\models\. /storage/emulated/0/Android/data/com.snapxtools.apk/files/models/
-   ```
-   *(Tip: if you use the PC tool [SnapXtools](https://github.com/ravikanthv30/SnapXtools), push its `models/` folder directly!)*
-
-5. Reopen **SnapXtools** — confirm the Home screen shows **`Models 5/5`**.
-6. Tap **Grant Perms** and allow **Photos and videos** + **Notifications**.
-7. *(Samsung / One UI tip)* Set `Settings → Apps → SnapXtools → Battery → Unrestricted` for reliable scheduled weekly scans.
-
-> **Note:** On **v0.1.0**, the attached APK is a **debug-signed installable build** tested on both Android Emulator (`x86_64`) and **Samsung S23 Ultra** (`arm64-v8a`). Always uninstall older builds only if you switch signing keys later.
+> **Note:** Distributed APKs are built via `:app:assembleDebug` (no `testOnly` flag) and tested on both Android Emulator (`x86_64`) and **Samsung S23 Ultra** (`arm64-v8a`). Upgrading from `v0.1.0` to `v0.2.0` keeps all cached data and settings intact.
 
 ---
 
